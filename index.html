@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Daily Access</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #070b14; color: #f8fafc; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .card { width: 100%; max-width: 390px; background: #111827; border: 1px solid #1f2937; border-radius: 22px; padding: 24px 18px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+    .badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.7px; color: #fbbf24; background: rgba(251,191,36,0.14); border: 1px solid rgba(251,191,36,0.35); padding: 5px 12px; border-radius: 999px; margin-bottom: 12px; }
+    h1 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+    p { font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+    label { display: block; text-align: left; font-size: 11px; color: #94a3b8; font-weight: 700; margin: 8px 0 4px; }
+    input { width: 100%; padding: 12px 14px; border-radius: 13px; border: 1px solid #334155; background: #0b101b; color: #fff; font-size: 14px; font-weight: 600; text-align: center; margin-bottom: 11px; outline: none; }
+    .admin-input { text-align: left; font-size: 13px; }
+    input:focus { border-color: #f59e0b; }
+    .btn { display: flex; align-items: center; justify-content: center; width: 100%; text-decoration: none; padding: 13px; border-radius: 13px; font-size: 14px; font-weight: 700; margin-bottom: 11px; border: none; cursor: pointer; }
+    .btn:active { transform: scale(0.98); }
+    .btn-unlock { background: linear-gradient(135deg, #f59e0b, #d97706); color: #090d16; }
+    .btn-how { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    .btn-wa { background: #065f46; color: #ecfdf5; border: 1px solid #10b981; }
+    .btn-tg { background: #1e3a8a; color: #eff6ff; border: 1px solid #3b82f6; margin-bottom: 0; }
+    .btn-save { background: #10b981; color: #052e16; margin-top: 6px; }
+    .btn-back { background: #1e293b; color: #cbd5e1; margin-bottom: 0; }
+    .msg { margin-top: 10px; font-size: 12px; color: #f87171; min-height: 18px; }
+    .admin-trigger { margin-top: 14px; background: none; border: none; color: #64748b; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: underline; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- USER PASSWORD GATE -->
+  <div id="user-view" class="card">
+    <div class="badge">DAILY ACCESS</div>
+    <h1>Password Daalein</h1>
+    <p>Aaj ka password daal kar classes open karein.</p>
+
+    <input id="pass" type="text" placeholder="Aaj ka password likhein" autocomplete="off" />
+    <button id="unlock" class="btn btn-unlock">Unlock Website</button>
+
+    <a id="how" href="https://t.me/Math_By_Rahul_Teotia_Sir" class="btn btn-how">How to Get Password</a>
+    <a id="wa" href="https://t.me/Math_By_Rahul_Teotia_Sir" class="btn btn-wa">Join WhatsApp Channel</a>
+    <a id="tg" href="https://t.me/Math_By_Rahul_Teotia_Sir" class="btn btn-tg">Join Telegram Channel</a>
+
+    <div id="msg" class="msg"></div>
+    <button id="open-admin-btn" class="admin-trigger" type="button">Admin Panel</button>
+  </div>
+
+  <!-- IN-APP ADMIN PANEL -->
+  <div id="admin-view" class="card hidden">
+    <div class="badge">ADMIN CONTROL</div>
+    <h1>Password Badlein</h1>
+    <p>Yahan se daily password aur links update karein.</p>
+
+    <label>Admin Secret PIN</label>
+    <input id="adm-pin" type="password" class="admin-input" placeholder="Admin PIN daalein (Default: 7860)" />
+
+    <label>Naya Daily Password</label>
+    <input id="adm-pass" type="text" class="admin-input" placeholder="Jaise: KGS99" />
+
+    <label>How to Get Password Link</label>
+    <input id="adm-how" type="url" class="admin-input" placeholder="https://..." />
+
+    <label>Channel Link (WhatsApp & Telegram)</label>
+    <input id="adm-ch" type="url" class="admin-input" placeholder="https://t.me/Math_By_Rahul_Teotia_Sir" />
+
+    <label>GitHub Live Sync (Optional — Sabhi phones ke liye)</label>
+    <input id="adm-repo" type="text" class="admin-input" placeholder="username/kgs-app" />
+    <input id="adm-token" type="password" class="admin-input" placeholder="GitHub Token (ghp_...)" />
+
+    <button id="save-admin-btn" class="btn btn-save" type="button">Save & Update Password</button>
+    <button id="back-user-btn" class="btn btn-back" type="button">Wapas App Screen Par</button>
+    <div id="adm-msg" class="msg"></div>
+  </div>
+
+  <script>
+    // =====================================================
+    // APNA ADMIN PIN AUR GITHUB RAW JSON LINK YAHAN SET KAREIN
+    // =====================================================
+    const ADMIN_PIN = "7860";
+    // Jab GitHub repo ban jaye to uske config.json ka Raw URL yahan daal dein:
+    const REMOTE_CONFIG_URL = "";
+    const TARGET_SITE = "https://khanglobalstudio.netlify.app/";
+
+    const state = {
+      dailyPassword: localStorage.getItem("local_daily_pass") || "1234",
+      howToGetPasswordUrl: localStorage.getItem("local_how_url") || "https://t.me/Math_By_Rahul_Teotia_Sir",
+      channelUrl: localStorage.getItem("local_ch_url") || "https://t.me/Math_By_Rahul_Teotia_Sir"
+    };
+
+    const userView = document.getElementById("user-view");
+    const adminView = document.getElementById("admin-view");
+    const msg = document.getElementById("msg");
+    const admMsg = document.getElementById("adm-msg");
+
+    function applyLinks() {
+      document.getElementById("how").href = state.howToGetPasswordUrl;
+      document.getElementById("wa").href = state.channelUrl;
+      document.getElementById("tg").href = state.channelUrl;
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    }
+
+    async function syncRemoteConfig() {
+      if (!REMOTE_CONFIG_URL) return;
+      try {
+        const res = await fetch(REMOTE_CONFIG_URL + "?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.dailyPassword) state.dailyPassword = String(data.dailyPassword).trim();
+        if (data.howToGetPasswordUrl) state.howToGetPasswordUrl = data.howToGetPasswordUrl;
+        if (data.channelUrl) state.channelUrl = data.channelUrl;
+        applyLinks();
+      } catch (e) {}
+    }
+
+    function openRealSite() {
+      window.location.replace(TARGET_SITE);
+    }
+
+    // Unlock button
+    document.getElementById("unlock").addEventListener("click", async () => {
+      const entered = document.getElementById("pass").value.trim();
+      if (!entered) {
+        msg.style.color = "#f87171";
+        msg.textContent = "Pehle password likhein.";
+        return;
+      }
+      msg.style.color = "#fbbf24";
+      msg.textContent = "Checking...";
+      await syncRemoteConfig();
+
+      if (entered === state.dailyPassword) {
+        localStorage.setItem("kgs_day", todayKey());
+        localStorage.setItem("kgs_pass", state.dailyPassword);
+        openRealSite();
+      } else {
+        msg.style.color = "#f87171";
+        msg.textContent = "Galat password! 'How to Get Password' dekhein.";
+      }
+    });
+
+    // Switch to Admin Panel
+    document.getElementById("open-admin-btn").addEventListener("click", () => {
+      document.getElementById("adm-pass").value = state.dailyPassword;
+      document.getElementById("adm-how").value = state.howToGetPasswordUrl;
+      document.getElementById("adm-ch").value = state.channelUrl;
+      document.getElementById("adm-repo").value = localStorage.getItem("gh_repo") || "";
+      document.getElementById("adm-token").value = localStorage.getItem("gh_token") || "";
+      admMsg.textContent = "";
+      userView.classList.add("hidden");
+      adminView.classList.remove("hidden");
+    });
+
+    // Back to User View
+    document.getElementById("back-user-btn").addEventListener("click", () => {
+      adminView.classList.add("hidden");
+      userView.classList.remove("hidden");
+    });
+
+    // Save from In-App Admin Panel
+    document.getElementById("save-admin-btn").addEventListener("click", async () => {
+      const pin = document.getElementById("adm-pin").value.trim();
+      if (pin !== ADMIN_PIN) {
+        admMsg.style.color = "#f87171";
+        admMsg.textContent = "Galat Admin PIN!";
+        return;
+      }
+
+      const newPass = document.getElementById("adm-pass").value.trim() || "1234";
+      const newHow = document.getElementById("adm-how").value.trim() || "https://t.me/Math_By_Rahul_Teotia_Sir";
+      const newCh = document.getElementById("adm-ch").value.trim() || "https://t.me/Math_By_Rahul_Teotia_Sir";
+      const repo = document.getElementById("adm-repo").value.trim();
+      const token = document.getElementById("adm-token").value.trim();
+
+      state.dailyPassword = newPass;
+      state.howToGetPasswordUrl = newHow;
+      state.channelUrl = newCh;
+
+      localStorage.setItem("local_daily_pass", newPass);
+      localStorage.setItem("local_how_url", newHow);
+      localStorage.setItem("local_ch_url", newCh);
+      localStorage.removeItem("kgs_day");
+      localStorage.removeItem("kgs_pass");
+      applyLinks();
+
+      if (repo && token) {
+        localStorage.setItem("gh_repo", repo);
+        localStorage.setItem("gh_token", token);
+        admMsg.style.color = "#fbbf24";
+        admMsg.textContent = "Live server par update ho raha hai...";
+        try {
+          const apiUrl = `https://api.github.com/repos/${repo}/contents/config.json`;
+          let sha = undefined;
+          const getRes = await fetch(apiUrl, { headers: { Authorization: `token ${token}` } });
+          if (getRes.ok) {
+            const existing = await getRes.json();
+            sha = existing.sha;
+          }
+          const payloadObj = {
+            dailyPassword: newPass,
+            howToGetPasswordUrl: newHow,
+            channelUrl: newCh
+          };
+          const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj, null, 2))));
+          const putRes = await fetch(apiUrl, {
+            method: "PUT",
+            headers: {
+              Authorization: `token ${token}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              message: "Update daily password",
+              content: contentB64,
+              sha: sha
+            })
+          });
+          if (putRes.ok) {
+            admMsg.style.color = "#6ee7b7";
+            admMsg.textContent = "Live Updated! Sabhi phones par naya password chalega.";
+            return;
+          }
+        } catch (err) {}
+        admMsg.style.color = "#f87171";
+        admMsg.textContent = "Local save hua, par GitHub sync fail hua (Repo/Token check karein).";
+      } else {
+        admMsg.style.color = "#6ee7b7";
+        admMsg.textContent = "Saved! Naya password set ho gaya.";
+      }
+    });
+
+    (async () => {
+      applyLinks();
+      await syncRemoteConfig();
+      if (localStorage.getItem("kgs_day") === todayKey() && localStorage.getItem("kgs_pass") === state.dailyPassword) {
+        openRealSite();
+      }
+    })();
+  </script>
+</body>
+</html>
